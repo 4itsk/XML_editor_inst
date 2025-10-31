@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XML Editor - Pridanie LclInstrm</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-6">
+    <div class="max-w-6xl mx-auto">
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+            <div class="flex items-center gap-3 mb-6">
+                <svg class="w-8 h-8 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                </svg>
+                <h1 class="text-3xl font-bold text-gray-800">XML Editor</h1>
+            </div>
+
+            <!-- Upload sekcia -->
+            <div class="mb-6">
+                <label class="flex items-center justify-center w-full h-32 px-4 transition bg-white border-2 border-dashed border-gray-300 rounded-lg hover:border-indigo-500 hover:bg-indigo-50 cursor-pointer">
+                    <div class="flex flex-col items-center">
+                        <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                        </svg>
+                        <span class="mt-2 text-sm text-gray-600" id="fileName">
+                            Kliknite alebo presuňte XML súbor
+                        </span>
+                    </div>
+                    <input type="file" id="fileInput" class="hidden" accept=".xml">
+                </label>
+            </div>
+
+            <!-- Konfigurácia -->
+            <div id="configSection" class="space-y-4 mb-6 hidden">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Vložiť za riadok obsahujúci text:
+                    </label>
+                    <input type="text" id="insertPosition" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent" value="</SvcLvl>">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Riadky na vloženie:
+                    </label>
+                    <textarea id="linesToInsert" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent font-mono text-sm" rows="5">  <LclInstrm>
+    <Cd>INST</Cd>
+  </LclInstrm></textarea>
+                </div>
+
+                <button id="insertBtn" class="w-full bg-indigo-600 text-white py-3 rounded-lg hover:bg-indigo-700 transition font-medium">
+                    Pridať riadky
+                </button>
+            </div>
+        </div>
+
+        <!-- Náhľad -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div id="originalSection" class="bg-white rounded-lg shadow-lg p-6 hidden">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">Pôvodný XML</h2>
+                <pre id="originalXml" class="bg-gray-50 p-4 rounded-lg overflow-auto max-h-96 text-xs font-mono"></pre>
+            </div>
+
+            <div id="modifiedSection" class="bg-white rounded-lg shadow-lg p-6 hidden">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-xl font-bold text-gray-800">Upravený XML</h2>
+                    <button id="downloadBtn" class="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                        </svg>
+                        Stiahnuť
+                    </button>
+                </div>
+                <pre id="modifiedXml" class="bg-gray-50 p-4 rounded-lg overflow-auto max-h-96 text-xs font-mono"></pre>
+            </div>
+        </div>
+
+        <!-- Info -->
+        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-6 flex gap-3">
+            <svg class="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <div class="text-sm text-blue-800">
+                <strong>Návod:</strong> Nahrajte XML súbor, zadajte text ktorý identifikuje riadok (napr. názov elementu), 
+                za ktorým chcete vložiť nové riadky. Potom zadajte riadky na vloženie a kliknite na "Pridať riadky".
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let xmlContent = '';
+        let modifiedXml = '';
+        let currentFileName = '';
+
+        const fileInput = document.getElementById('fileInput');
+        const fileName = document.getElementById('fileName');
+        const configSection = document.getElementById('configSection');
+        const originalSection = document.getElementById('originalSection');
+        const modifiedSection = document.getElementById('modifiedSection');
+        const originalXml = document.getElementById('originalXml');
+        const modifiedXmlEl = document.getElementById('modifiedXml');
+        const insertBtn = document.getElementById('insertBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const insertPosition = document.getElementById('insertPosition');
+        const linesToInsert = document.getElementById('linesToInsert');
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                currentFileName = file.name;
+                fileName.textContent = file.name;
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    xmlContent = event.target.result;
+                    originalXml.textContent = xmlContent;
+                    configSection.classList.remove('hidden');
+                    originalSection.classList.remove('hidden');
+                    modifiedSection.classList.add('hidden');
+                };
+                reader.readAsText(file);
+            }
+        });
+
+        insertBtn.addEventListener('click', () => {
+            if (!xmlContent || !insertPosition.value || !linesToInsert.value) {
+                alert('Vyplňte všetky polia');
+                return;
+            }
+
+            try {
+                const lines = xmlContent.split('\n');
+                const newLines = linesToInsert.value.split('\n');
+                
+                const lineIndex = lines.findIndex(line => line.includes(insertPosition.value));
+                
+                if (lineIndex === -1) {
+                    alert(`Text "${insertPosition.value}" nebol nájdený v XML súbore`);
+                    return;
+                }
+
+                lines.splice(lineIndex + 1, 0, ...newLines);
+                
+                modifiedXml = lines.join('\n');
+                modifiedXmlEl.textContent = modifiedXml;
+                modifiedSection.classList.remove('hidden');
+            } catch (error) {
+                alert('Chyba pri spracovaní XML: ' + error.message);
+            }
+        });
+
+        downloadBtn.addEventListener('click', () => {
+            if (!modifiedXml) return;
+            
+            const blob = new Blob([modifiedXml], { type: 'application/xml' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = currentFileName.replace('.xml', '_upraveny.xml') || 'upraveny.xml';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        });
+    </script>
+</body>
+</html>
